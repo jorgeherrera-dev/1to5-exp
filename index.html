@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fentanyl · The Silent Crisis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #ff3b3f;        /* alert / danger */
+            --secondary: #1a535c;       /* deep teal */
+            --accent: #4ecdc4;          /* mint */
+            --dark: #1e1e2e;             /* background */
+            --light: #f7fff7;
+            --warning: #ff9f1c;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0d0d1a, #2a2a40);
+            color: var(--light);
+            overflow: hidden;
+            height: 100vh;
+            perspective: 1000px;
+        }
+
+        #scene-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .scene {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            opacity: 0;
+            transform: translateZ(-500px) rotateY(90deg);
+            transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            pointer-events: none;
+        }
+
+        .scene.active {
+            opacity: 1;
+            transform: translateZ(0) rotateY(0);
+            pointer-events: all;
+        }
+
+        .scene-title {
+            font-size: 3.2rem;
+            margin-bottom: 3rem;
+            text-align: center;
+            background: linear-gradient(90deg, var(--primary), var(--warning));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(255, 60, 60, 0.4);
+            letter-spacing: 1px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            width: 90%;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .info-panel {
+            background: rgba(15, 15, 25, 0.8);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 60, 60, 0.25);
+            backdrop-filter: blur(12px);
+            transform: translateY(50px);
+            opacity: 0;
+            transition: all 0.6s ease-out;
+        }
+
+        .scene.active .info-panel {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .panel-title {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent);
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 0.6rem;
+            display: inline-block;
+        }
+
+        .fact-list {
+            list-style: none;
+        }
+
+        .fact-item {
+            padding: 1rem 1.2rem;
+            margin-bottom: 1rem;
+            background: rgba(78, 205, 196, 0.08);
+            border-radius: 14px;
+            border-left: 5px solid var(--primary);
+            transition: all 0.25s;
+            cursor: pointer;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .fact-item:hover {
+            transform: translateX(12px);
+            background: rgba(255, 75, 75, 0.15);
+            border-left-color: var(--warning);
+        }
+
+        .visualization {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .insect-model {
+            width: 100%;
+            max-width: 380px;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.6);
+            border: 2px solid var(--primary);
+        }
+
+        .model-inner {
+            width: 100%;
+            height: auto;
+        }
+
+        .img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+            aspect-ratio: 16 / 10;
+            background: #2a2a40;
+        }
+
+        .stats-display {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .stat {
+            background: rgba(26, 83, 92, 0.7);
+            border-radius: 16px;
+            padding: 1.2rem 0.8rem;
+            text-align: center;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat:hover {
+            transform: scale(1.02);
+            background: rgba(220, 60, 60, 0.7);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.3rem;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .navigation-3d {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1.5rem;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: rgba(255, 60, 60, 0.85);
+            border: none;
+            color: white;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 5px 20px rgba(255, 60, 60, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .nav-btn:hover {
+            transform: scale(1.1);
+            background: rgba(255, 30, 30, 1);
+            box-shadow: 0 8px 25px rgba(255, 60, 60, 0.8);
+        }
+
+        .nav-btn::before {
+            content: "←";
+        }
+
+        #next-btn::before {
+            content: "→";
+        }
+
+        .scene-indicators {
+            position: fixed;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 100;
+        }
+
+        .scene-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .scene-indicator.active {
+            background: var(--primary);
+            transform: scale(1.5);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        .scene-indicator::after {
+            content: attr(data-title);
+            position: absolute;
+            right: 28px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(10, 10, 20, 0.95);
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            border: 1px solid var(--primary);
+            color: var(--light);
+            font-weight: 500;
+        }
+
+        .scene-indicator:hover::after {
+            opacity: 1;
+        }
+
+        .interactive-element {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255, 100, 100, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.4s;
+            animation: float 5s infinite ease-in-out;
+            border: 2px dashed var(--warning);
+        }
+
+        .interactive-element:hover {
+            background: rgba(255, 60, 60, 0.5);
+            transform: scale(1.25);
+            border: 2px solid var(--primary);
+        }
+
+        .element-1 {
+            top: 8%;
+            left: 12%;
+            animation-delay: 0s;
+        }
+        .element-2 {
+            top: 82%;
+            right: 10%;
+            animation-delay: 1.2s;
+        }
+        .element-3 {
+            bottom: 12%;
+            left: 18%;
+            animation-delay: 2s;
+        }
+
+        .mini-fact {
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 0.7rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 0 5px black;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-around;
+            width: 90%;
+            margin: 1rem auto 2rem;
+            position: relative;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: var(--primary);
+            transform: translateY(-50%);
+        }
+        .timeline-point {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--secondary);
+            border: 3px solid var(--primary);
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .timeline-point.active {
+            background: var(--primary);
+            transform: scale(1.3);
+            box-shadow: 0 0 15px orange;
+        }
+        .timeline-label {
+            position: absolute;
+            top: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--accent);
+        }
+
+        .comparison-container {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            width: 100%;
+            margin: 1rem 0;
+        }
+        .comparison-item {
+            text-align: center;
+            padding: 1.2rem 1rem;
+            border-radius: 20px;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--accent);
+            transition: 0.2s;
+            width: 45%;
+        }
+        .comparison-item:hover {
+            background: rgba(78, 205, 196, 0.2);
+            transform: translateY(-6px);
+        }
+        .comparison-title {
+            font-size: 1.3rem;
+            margin-bottom: 0.8rem;
+            color: var(--warning);
+        }
+
+        /* modal for images */
+        .image-modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s;
+        }
+        .image-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            position: relative;
+            max-width: 80vw;
+            max-height: 80vh;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 40px var(--primary);
+            transform: scale(0.8);
+            transition: 0.3s;
+        }
+        .image-modal.active .modal-content {
+            transform: scale(1);
+        }
+        .modal-image {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .modal-close {
+            position: absolute;
+            top: 15px; right: 20px;
+            background: rgba(255, 60, 60, 0.9);
+            color: white;
+            border: none;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            font-size: 2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            line-height: 1;
+        }
+        .modal-close:hover {
+            background: red;
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 800px) {
+            .content-grid { grid-template-columns: 1fr; }
+            .scene-title { font-size: 2.3rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Image modal (appears on fact hover) -->
+    <div class="image-modal" id="imageModal">
+        <div class="modal-content">
+            <img class="modal-image" id="modalImage" src="" alt="detail">
+            <button class="modal-close" id="modalClose">×</button>
+        </div>
+    </div>
+
+    <div id="scene-container">
+        <!-- SCENE 1: ORIGIN (Belgium 1959) -->
+        <div class="scene active" id="scene1">
+            <h1 class="scene-title">🆘 FENTANYL · THE SILENT KILLER</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">⚗️ ORIGIN · 1959</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item" data-image="img2.jpg">Synthesized in <strong>Belgium</strong> by Dr. Paul Janssen</li>
+                        <li class="fact-item" data-image="img3.jpg">Created for severe pain (cancer/surgery)</li>
+                        <li class="fact-item" data-image="img4.jpg">50-100x more potent than morphine</li>
+                        <li class="fact-item" data-image="img5.jpg">Approved in US (1968), transdermal patch (1990)</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="insect-model">
+                        <div class="model-inner">
+                            <img class="img" src="img1.jpg" alt="fentanyl structure">
+                        </div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">1959</div><div class="stat-label">First synthesis</div></div>
+                        <div class="stat"><div class="stat-value">50-100x</div><div class="stat-label">> morphine</div></div>
+                        <div class="stat"><div class="stat-value">💊</div><div class="stat-label">Medical use</div></div>
+                        <div class="stat"><div class="stat-value">🇧🇪</div><div class="stat-label">Belgium</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="interactive-element element-1"><div class="mini-fact">😷 potent opioid</div></div>
+        </div>
+
+        <!-- SCENE 2: PRODUCTION & TRAFFICKING (clandestine labs) -->
+        <div class="scene" id="scene2">
+            <h1 class="scene-title">🏭 ILLEGAL PRODUCTION</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">🌎 WHERE IS IT MADE?</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item" data-image="img7.jpg">🇲🇽 Mexico – main source for US</li>
+                        <li class="fact-item" data-image="img8.jpg">🇨🇳 China – precursor chemicals</li>
+                        <li class="fact-item" data-image="img9.jpg">clandestine labs, no quality control</li>
+                        <li class="fact-item" data-image="img10.jpg">counterfeit pills (M30, Xanax imitations)</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="insect-model">
+                        <div class="model-inner">
+                            <img class="img" src="img6.jpg" alt="clandestine lab">
+                        </div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">MX and CN</div><div class="stat-label">main sources</div></div>
+                        <div class="stat"><div class="stat-value">0%</div><div class="stat-label">quality control</div></div>
+                        <div class="stat"><div class="stat-value">💊 M-30</div><div class="stat-label">fake oxy</div></div>
+                        <div class="stat"><div class="stat-value">⬇️ cheap</div><div class="stat-label">low cost</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="interactive-element element-2"><div class="mini-fact">🚨 deadliest counterfeit</div></div>
+        </div>
+
+        <!-- SCENE 3: INGREDIENTS & COMPOSITION -->
+        <div class="scene" id="scene3">
+            <h1 class="scene-title">🧪 INGREDIENTS & CUTS</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">⚕️ WHAT'S INSIDE?</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item" data-image="img12.jpg">Active: fentanyl citrate (white powder)</li>
+                        <li class="fact-item" data-image="img13.jpg">Cut with heroin, cocaine, meth</li>
+                        <li class="fact-item" data-image="img14.jpg">Xylazine (“tranq”) – veterinary sedative</li>
+                        <li class="fact-item" data-image="img15.jpg">Forms: powder, pills, liquid, blotters</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="insect-model">
+                        <div class="model-inner">
+                            <img class="img" src="img11.jpg" alt="fentanyl forms">
+                        </div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">⬜ powder</div><div class="stat-label">base form</div></div>
+                        <div class="stat"><div class="stat-value">🐴 'tranq'</div><div class="stat-label">xylazine</div></div>
+                        <div class="stat"><div class="stat-value">💊 pressed</div><div class="stat-label">fake pills</div></div>
+                        <div class="stat"><div class="stat-value">💧 liquid</div><div class="stat-label">spray/drops</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENE 4: INITIAL EFFECTS & SHORT TERM -->
+        <div class="scene" id="scene4">
+            <h1 class="scene-title">⚡ IMMEDIATE EFFECTS</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">😵 INITIAL HIGH</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item" data-image="img17.jpg">intense euphoria, relaxation</li>
+                        <li class="fact-item" data-image="img18.jpg">extreme drowsiness ("nodding off")</li>
+                        <li class="fact-item" data-image="img19.jpg">confusion, nausea, vomiting</li>
+                        <li class="fact-item" data-image="img20.jpg">pinpoint pupils (miosis) – classic sign</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="insect-model">
+                        <div class="model-inner">
+                            <img class="img" src="img16.jpg" alt="effects">
+                        </div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">⚡</div><div class="stat-label">Euphoria</div></div>
+                        <div class="stat"><div class="stat-value">😴</div><div class="stat-label">Nodding</div></div>
+                        <div class="stat"><div class="stat-value">👁️</div><div class="stat-label">pinpoint pupils</div></div>
+                        <div class="stat"><div class="stat-value">🤢</div><div class="stat-label">vomiting</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="interactive-element element-3"><div class="mini-fact">⏳ minutes to overdose</div></div>
+        </div>
+
+        <!-- SCENE 5: SIDE EFFECTS & DANGERS (OD) -->
+        <div class="scene" id="scene5">
+            <h1 class="scene-title">⚠️ LETHAL DANGERS</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">💀 OVERDOSE & SEQUELAE</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item" data-image="img21.jpg">respiratory depression → breathing stops</li>
+                        <li class="fact-item" data-image="img22.jpg">a few grains = lethal (2mg)</li>
+                        <li class="fact-item" data-image="img23.jpg">brain damage due to hypoxia</li>
+                        <li class="fact-item" data-image="img24.jpg">unconscious, blue lips, choking sounds</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="comparison-container">
+                        <div class="comparison-item"><h3 class="comparison-title">lethal dose</h3><div class="stat-value">2 mg</div><div class="stat-label">~ few salt grains</div></div>
+                        <div class="comparison-item"><h3 class="comparison-title">antidote</h3><div class="stat-value">Naloxone</div><div class="stat-label">(Narcan)</div></div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">🫁</div><div class="stat-label">stop breathing</div></div>
+                        <div class="stat"><div class="stat-value">🧠</div><div class="stat-label">hypoxia damage</div></div>
+                        <div class="stat"><div class="stat-value">💙</div><div class="stat-label">blue skin</div></div>
+                        <div class="stat"><div class="stat-value">🆘</div><div class="stat-label">call 911</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENE 6: LONG TERM / CONCLUSION (adapted as final wrap-up) -->
+        <div class="scene" id="scene6">
+            <h1 class="scene-title">🧬 CONCLUSION and AWARENESS</h1>
+            <div class="content-grid">
+                <div class="info-panel" style="transition-delay:0.2s">
+                    <h2 class="panel-title">🔍 KEY TAKEAWAYS</h2>
+                    <ul class="fact-list">
+                        <li class="fact-item">Synthetic opioid 50x stronger than heroin</li>
+                        <li class="fact-item">Illicit fentanyl = unpredictable, often mixed</li>
+                        <li class="fact-item">Responsible for tens of thousands deaths yearly (USA >70k)</li>
+                        <li class="fact-item">Naloxone can reverse overdose if given fast</li>
+                        <li class="fact-item">Prevention: test strips, never use alone</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="insect-model">
+                        <div class="model-inner">
+                            <img class="img" src="img25.jpg" alt="awareness">
+                        </div>
+                    </div>
+                    <div class="stats-display">
+                        <div class="stat"><div class="stat-value">⚰️>70k</div><div class="stat-label">US deaths/yr</div></div>
+                        <div class="stat"><div class="stat-value">💊</div><div class="stat-label">fake pills</div></div>
+                        <div class="stat"><div class="stat-value">🆘</div><div class="stat-label">naloxone saves</div></div>
+                        <div class="stat"><div class="stat-value">⚠️</div><div class="stat-label">any powder risky</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- navigation -->
+    <div class="navigation-3d">
+        <button class="nav-btn" id="prev-btn"></button>
+        <button class="nav-btn" id="next-btn"></button>
+    </div>
+    <div class="scene-indicators">
+        <div class="scene-indicator active" data-scene="0" data-title="Origin 1959"></div>
+        <div class="scene-indicator" data-scene="1" data-title="Production"></div>
+        <div class="scene-indicator" data-scene="2" data-title="Ingredients"></div>
+        <div class="scene-indicator" data-scene="3" data-title="Initial effects"></div>
+        <div class="scene-indicator" data-scene="4" data-title="Lethal danger"></div>
+        <div class="scene-indicator" data-scene="5" data-title="Conclusion"></div>
+    </div>
+
+    <script>
+        (function() {
+            const scenes = document.querySelectorAll('.scene');
+            const indicators = document.querySelectorAll('.scene-indicator');
+            const prev = document.getElementById('prev-btn');
+            const next = document.getElementById('next-btn');
+            let current = 0;
+
+            // modal
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            const closeModal = document.getElementById('modalClose');
+
+            function changeScene(index) {
+                scenes.forEach(s => s.classList.remove('active'));
+                indicators.forEach(i => i.classList.remove('active'));
+                scenes[index].classList.add('active');
+                indicators[index].classList.add('active');
+                current = index;
+                document.getElementById('scene-container').style.transform = `rotateY(${index * 4}deg)`;
+            }
+
+            prev.addEventListener('click', () => { if (current > 0) changeScene(current-1); });
+            next.addEventListener('click', () => { if (current < scenes.length-1) changeScene(current+1); });
+
+            indicators.forEach((ind, idx) => {
+                ind.addEventListener('click', () => changeScene(idx));
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' && current > 0) changeScene(current-1);
+                if (e.key === 'ArrowRight' && current < scenes.length-1) changeScene(current+1);
+            });
+
+            // hover on fact items -> show modal with placeholder image
+            const factItems = document.querySelectorAll('.fact-item');
+            factItems.forEach(item => {
+                item.addEventListener('mouseenter', function(e) {
+                    const imgSrc = this.getAttribute('data-image');
+                    if (imgSrc) {
+                        modalImg.src = imgSrc;
+                        modal.classList.add('active');
+                    }
+                });
+                item.addEventListener('mouseleave', () => {
+                    modal.classList.remove('active');
+                });
+            });
+
+            closeModal.addEventListener('click', () => modal.classList.remove('active'));
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+
+            // interactive mini-facts (bubbles)
+            const interactive = document.querySelectorAll('.interactive-element');
+            interactive.forEach(el => {
+                el.addEventListener('click', function() {
+                    this.style.animation = 'none';
+                    this.style.transform = 'scale(1.4)';
+                    this.style.background = 'rgba(255,60,60,0.7)';
+                    setTimeout(() => {
+                        this.style.animation = 'float 5s infinite ease-in-out';
+                        this.style.transform = '';
+                        this.style.background = 'rgba(255, 100, 100, 0.2)';
+                    }, 300);
+                });
+            });
+
+            // timeline simulation (static, just for style)
+        })();
+    </script>
+</body>
+</html>
